@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+
+{% block title %}Project Outcomes &amp; KPIs - Intelligent EVRS{% endblock %}
+{% block nav_active_outcomes %}active{% endblock %}
+
+{% block content %}
+<div class="hm-page">
+    <!-- Top Header -->
+    <div class="glass-card hm-header-bar">
+        <div style="display:flex; align-items:center; gap:0.85rem;">
+            <div class="tc-header-icon" style="background:linear-gradient(135deg, rgba(0,229,255,0.22), rgba(118,255,3,0.18)); color:var(--ambulance-cyan);">
+                <i class="fa-solid fa-chart-line"></i>
+            </div>
+            <div>
+                <h1 style="font-size:1.25rem; font-weight:700;">System Outcome Parameters &amp; Performance Analytics</h1>
+                <p class="text-muted" style="font-size:0.82rem;">Final output evaluation across Travel Time, Energy Efficiency, Congestion Mitigation, and Traffic Flow</p>
+            </div>
+        </div>
+        <div class="hm-header-actions">
+            <select id="out-area-filter" class="form-control-dark" style="width:auto; min-width:170px;">
+                <option value="">All Live Map Areas</option>
+                <option value="koramangala">📍 Koramangala</option>
+                <option value="indiranagar">📍 Indiranagar</option>
+                <option value="mg_road">📍 MG Road / Brigade Road</option>
+                <option value="whitefield">📍 Whitefield</option>
+                <option value="jayanagar">📍 Jayanagar</option>
+                <option value="electronic_city">📍 Electronic City</option>
+            </select>
+            <button type="button" class="btn-secondary" id="out-train-rl-btn" style="border-color:rgba(118,255,3,0.35); color:var(--corridor-green);">
+                <i class="fa-solid fa-brain"></i> Train PPO Policy
+            </button>
+            <button type="button" class="btn-secondary" id="out-refresh-btn">
+                <i class="fa-solid fa-rotate"></i> Refresh
+            </button>
+            <button type="button" class="btn-secondary" id="out-export-csv-btn">
+                <i class="fa-solid fa-file-csv"></i> CSV
+            </button>
+            <button type="button" class="btn-primary" id="out-export-btn">
+                <i class="fa-solid fa-download"></i> JSON
+            </button>
+        </div>
+    </div>
+
+    <!-- Executive Summary Impact Banner -->
+    <div class="glass-card" id="out-impact-banner" style="padding:1rem 1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; border-left:3px solid var(--ambulance-cyan);">
+        <div style="display:flex; align-items:center; gap:0.85rem;">
+            <span class="hm-tag icu" id="out-rl-badge" style="font-size:0.74rem; padding:5px 10px;"><i class="fa-solid fa-microchip"></i> RL Policy Checking...</span>
+            <div style="font-size:0.86rem;" id="out-impact-headline">Evaluating end-to-end emergency routing savings across live Bangalore zones...</div>
+        </div>
+        <span class="text-muted" style="font-size:0.75rem;" id="out-banner-status">Live Sync Active</span>
+    </div>
+
+    <!-- 4 Final Output Parameter Cards -->
+    <div class="outcomes-kpi-grid">
+        <!-- 1. Travel Time -->
+        <div class="glass-card hm-kpi-card accent-cyan">
+            <div class="hm-kpi-head">
+                <span class="hm-kpi-label">1. Travel Time</span>
+                <span class="hm-kpi-icon text-cyan"><i class="fa-solid fa-stopwatch"></i></span>
+            </div>
+            <span class="hm-kpi-value text-cyan" id="out-tt-saved-pct">0.0%</span>
+            <div class="hm-kpi-sub" id="out-tt-detail">AI: 0s vs Baseline: 0s</div>
+            <div class="hm-kpi-sub" id="out-tt-saved-sec" style="color:var(--success);">0.0s avg saved per dispatch</div>
+        </div>
+
+        <!-- 2. Energy Efficiency -->
+        <div class="glass-card hm-kpi-card accent-green">
+            <div class="hm-kpi-head">
+                <span class="hm-kpi-label">2. Energy Efficiency</span>
+                <span class="hm-kpi-icon text-corridor"><i class="fa-solid fa-bolt"></i></span>
+            </div>
+            <span class="hm-kpi-value text-corridor" id="out-energy-pct">0.0%</span>
+            <div class="hm-kpi-sub" id="out-energy-kwh">0.000 kWh total saved</div>
+            <div class="hm-kpi-sub" id="out-energy-co2" style="color:var(--success);">0 mL fuel • 0 g CO₂ reduced</div>
+        </div>
+
+        <!-- 3. Congestion -->
+        <div class="glass-card hm-kpi-card accent-amber">
+            <div class="hm-kpi-head">
+                <span class="hm-kpi-label">3. Congestion Mitigation</span>
+                <span class="hm-kpi-icon text-warning"><i class="fa-solid fa-traffic-light"></i></span>
+            </div>
+            <span class="hm-kpi-value text-warning" id="out-cong-red-pct">0.0%</span>
+            <div class="hm-kpi-sub" id="out-cong-detail">Mitigated: 0% vs Base: 0%</div>
+            <div class="hm-kpi-sub" id="out-cong-delay">0.0s signal queue delay prevented</div>
+        </div>
+
+        <!-- 4. Traffic Flow -->
+        <div class="glass-card hm-kpi-card accent-emerald">
+            <div class="hm-kpi-head">
+                <span class="hm-kpi-label">4. Traffic Flow</span>
+                <span class="hm-kpi-icon" style="color:var(--success);"><i class="fa-solid fa-wind"></i></span>
+            </div>
+            <span class="hm-kpi-value" style="color:var(--success);" id="out-flow-speed">0.0 km/h</span>
+            <div class="hm-kpi-sub" id="out-flow-tp">0 veh/hr corridor throughput</div>
+            <div class="hm-kpi-sub" id="out-flow-gain" style="color:var(--ambulance-cyan);">+0.0% speed recovery</div>
+        </div>
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="outcomes-charts-grid">
+        <div class="glass-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-scale-balanced text-cyan"></i> Baseline vs EVRS AI-Optimized Outcomes</h3>
+                <span class="text-muted" style="font-size:0.75rem;">Normalized comparison (lower TT/Energy/Congestion &amp; higher Flow)</span>
+            </div>
+            <div style="height:280px; position:relative;">
+                <canvas id="out-comparison-chart"></canvas>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-wave-square" style="color:var(--warning);"></i> Real-Time Speed Flow &amp; Congestion Trend</h3>
+                <span class="text-muted" style="font-size:0.75rem;" id="out-telemetry-count">0 telemetry samples</span>
+            </div>
+            <div style="height:280px; position:relative;">
+                <canvas id="out-trend-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Evaluation Methodology Strip -->
+    <div class="outcomes-formula-grid">
+        <div class="glass-card" style="padding:0.9rem 1rem;">
+            <div class="hm-tag zone" style="margin-bottom:0.4rem;">Travel Time Model</div>
+            <div class="text-muted" style="font-size:0.76rem; line-height:1.45;">
+                Compares observed corridor travel time against congested arterial baseline speed and intersection stop delays.
+            </div>
+        </div>
+        <div class="glass-card" style="padding:0.9rem 1rem;">
+            <div class="hm-tag" style="margin-bottom:0.4rem; color:var(--corridor-green); border-color:rgba(118,255,3,0.3);">Energy Efficiency Model</div>
+            <div class="text-muted" style="font-size:0.76rem; line-height:1.45;">
+                Quantifies traction kWh, stop-go braking loss, and signal idle savings converted into equivalent fuel (mL) and CO₂ (g).
+            </div>
+        </div>
+        <div class="glass-card" style="padding:0.9rem 1rem;">
+            <div class="hm-tag burn" style="margin-bottom:0.4rem;">Congestion Index</div>
+            <div class="text-muted" style="font-size:0.76rem; line-height:1.45;">
+                Measures effective link saturation mitigated through multi-agent signal preemption and RL route balancing.
+            </div>
+        </div>
+        <div class="glass-card" style="padding:0.9rem 1rem;">
+            <div class="hm-tag icu" style="margin-bottom:0.4rem;">Greenshields Flow</div>
+            <div class="text-muted" style="font-size:0.76rem; line-height:1.45;">
+                Computes corridor velocity (km/h) and macroscopic traffic throughput (<em>q = k · v</em> veh/hr) from live density and speed.
+            </div>
+        </div>
+    </div>
+
+    <!-- Per-Mission Breakdown Table -->
+    <div class="glass-card">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-table-list text-cyan"></i> Per-Dispatch Output Evaluation</h3>
+            <span class="text-muted" style="font-size:0.8rem;" id="out-mission-count">0 evaluated dispatches</span>
+        </div>
+        <div style="overflow-x:auto;">
+            <table class="ev-table">
+                <thead>
+                    <tr>
+                        <th>Vehicle / Mission</th>
+                        <th>Zone &amp; Hospital</th>
+                        <th>Distance</th>
+                        <th>Travel Time (Base → AI)</th>
+                        <th>Energy Efficiency</th>
+                        <th>Congestion (Base → Mitigated)</th>
+                        <th>Traffic Flow</th>
+                    </tr>
+                </thead>
+                <tbody id="out-missions-tbody">
+                    <tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading evaluated missions...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% load static %}
+<script src="{% static 'js/outcomes.js' %}"></script>
+{% endblock %}

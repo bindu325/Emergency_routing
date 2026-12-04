@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Intelligent Emergency Vehicle Routing System — real-time simulation, multi-agent coordination, and smart traffic management for ambulances and fire engines.">
+    <title>{% block title %}Intelligent EV Routing System{% endblock %}</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+
+    <style>
+        /* Animations for Simulation Engine */
+        @keyframes emergency-pulse-orange {
+            0% { box-shadow: 0 0 0 0 rgba(255, 109, 0, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 109, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 109, 0, 0); }
+        }
+        @keyframes emergency-pulse-cyan {
+            0% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(0, 229, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0); }
+        }
+        @keyframes emergency-pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(118, 255, 3, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(118, 255, 3, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(118, 255, 3, 0); }
+        }
+        @keyframes emergency-pulse-blue {
+            0% { box-shadow: 0 0 0 0 rgba(68, 138, 255, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(68, 138, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(68, 138, 255, 0); }
+        }
+        
+        /* Ensure markers are visible */
+        .ev-marker { z-index: 1000 !important; }
+        .hospital-marker { z-index: 500 !important; }
+        .fire-station-marker { z-index: 500 !important; }
+        .police-station-marker { z-index: 500 !important; }
+        .signal-marker { z-index: 500 !important; }
+        .route-traffic-marker { z-index: 200 !important; }
+    </style>
+</head>
+<body class="dark-theme">
+    <nav class="glass-nav">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fa-solid fa-truck-medical text-accent"></i>
+                <span>Intelligent <span class="text-accent">EV</span>RS</span>
+            </div>
+            <ul class="nav-links">
+                <li>
+                    <a href="/" class="{% block nav_active_map %}{% endblock %}">
+                        <i class="fa-solid fa-map-location-dot"></i> <span>Live Map</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/traffic-control" class="{% block nav_active_tc %}{% endblock %}" style="position:relative;">
+                        <i class="fa-solid fa-tower-broadcast"></i> <span>Traffic Control</span>
+                        <span class="nav-badge" id="nav-emergency-badge" style="display:none;">0</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/dispatch" class="{% block nav_active_dispatch %}{% endblock %}">
+                        <i class="fa-solid fa-headset"></i> <span>Dispatch</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/hospitals" class="{% block nav_active_hospitals %}{% endblock %}">
+                        <i class="fa-solid fa-hospital"></i> <span>Hospitals</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/outcomes" class="{% block nav_active_outcomes %}{% endblock %}">
+                        <i class="fa-solid fa-chart-line"></i> <span>Outcomes</span>
+                    </a>
+                </li>
+            </ul>
+            <div class="nav-status">
+                <div class="status-indicator"></div>
+                <span>System Online</span>
+            </div>
+        </div>
+    </nav>
+
+    <form id="csrf-form" style="display:none;">{% csrf_token %}</form>
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Simulation Engine -->
+    <script src="{% static 'js/simulation_engine.js' %}"></script>
+
+    <script>
+    (function syncNavBadge() {
+        const updateBadge = () => {
+            const badge = document.getElementById('nav-emergency-badge');
+            if (!badge) return;
+            try {
+                const raw = localStorage.getItem('evrs_sim_state');
+                if (!raw) {
+                    badge.textContent = '0';
+                    badge.style.display = 'none';
+                    return;
+                }
+                const state = JSON.parse(raw);
+                const now = Date.now();
+                const savedAt = state.savedAtMs || now;
+                if (now - savedAt > 600000) {
+                    badge.textContent = '0';
+                    badge.style.display = 'none';
+                    return;
+                }
+                const dtSim = state.running ? Math.max(0, (now - savedAt) / 1000) * 4 : 0;
+                const activeCount = (state.activeEvs || []).filter(ev => {
+                    const len = ev.len || 1000;
+                    const speedMs = ev.speedMs || (50 * 1000 / 3600);
+                    return ((ev.progress || 0) + (speedMs * dtSim) / len) < 1;
+                }).length;
+                badge.textContent = activeCount;
+                badge.style.display = activeCount > 0 ? 'flex' : 'none';
+            } catch (e) {}
+        };
+        updateBadge();
+        setInterval(updateBadge, 2000);
+        try {
+            const navBC = new BroadcastChannel('evrs-sim');
+            navBC.onmessage = () => setTimeout(updateBadge, 150);
+        } catch (e) {}
+    })();
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

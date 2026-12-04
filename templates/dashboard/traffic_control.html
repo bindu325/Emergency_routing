@@ -1,0 +1,382 @@
+{% extends 'base.html' %}
+
+{% block title %}Traffic Control Room - Intelligent EVRS{% endblock %}
+{% block nav_active_tc %}active{% endblock %}
+
+{% block content %}
+<div class="tc-page-grid">
+    <!-- Left: Full Map -->
+    <div class="map-wrapper glass-card" style="padding: 0;">
+        <div id="map"></div>
+
+        <!-- Map Overlay -->
+        <div class="map-overlay map-overlay-top-right" style="display:flex; align-items:center; gap:1rem;">
+            <div>
+                Sim Time: <span id="sim-time" class="text-accent" style="font-weight:700;">0</span>s
+            </div>
+            <div class="location-selector">
+                <select id="tc-location-select">
+                    <option value="koramangala">📍 Koramangala</option>
+                    <option value="indiranagar">📍 Indiranagar</option>
+                    <option value="mg_road">📍 MG Road</option>
+                    <option value="whitefield">📍 Whitefield</option>
+                    <option value="jayanagar">📍 Jayanagar</option>
+                    <option value="electronic_city">📍 Electronic City</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Map Legend -->
+        <div class="map-legend">
+            <div class="legend-title">Emergency Routes</div>
+            <div class="legend-item">
+                <div class="legend-line" style="background: #00e5ff; box-shadow: 0 0 6px rgba(0,229,255,0.5);"></div>
+                <span>Ambulance Route</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-line" style="background: #ff6d00; box-shadow: 0 0 6px rgba(255,109,0,0.5);"></div>
+                <span>Fire Engine Route</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-line" style="background: #448aff; box-shadow: 0 0 6px rgba(68,138,255,0.5);"></div>
+                <span>Police Car Route</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #76ff03; box-shadow: 0 0 6px rgba(118,255,3,0.5);"></div>
+                <span>Green Corridor Signal</span>
+            </div>
+            <div style="border-top:1px solid rgba(255,255,255,0.1); margin:4px 0; padding-top:4px;">
+                <div class="legend-title" style="margin-bottom:4px;">Stations</div>
+            </div>
+            <div class="legend-item">
+                <div style="width:14px;height:14px;border-radius:3px;background:#ff1744;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;color:white;">H</div>
+                <span>Hospital</span>
+            </div>
+            <div class="legend-item">
+                <div style="width:14px;height:14px;border-radius:3px;background:#ff6d00;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;color:white;">F</div>
+                <span>Fire Station</span>
+            </div>
+            <div class="legend-item">
+                <div style="width:14px;height:14px;border-radius:3px;background:#448aff;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;color:white;">P</div>
+                <span>Police Station</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Traffic Control Sidebar -->
+    <div class="tc-sidebar">
+        <!-- Header -->
+        <div class="glass-card">
+            <div class="tc-header">
+                <div class="tc-header-icon">
+                    <i class="fa-solid fa-tower-broadcast"></i>
+                </div>
+                <div class="tc-header-text" style="flex:1;">
+                    <h2>Traffic Control Room</h2>
+                    <span>Real-time emergency corridor management</span>
+                </div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+                <button type="button" id="tc-toggle-sim" class="btn-secondary" style="flex:1; justify-content:center; padding:0.45rem 0.65rem; font-size:0.78rem;">
+                    <i class="fa-solid fa-pause"></i> Pause Sim
+                </button>
+                <select id="tc-speed-select" class="form-control-dark" style="width:auto; padding:0.42rem 0.6rem; font-size:0.78rem;">
+                    <option value="1">1x Speed</option>
+                    <option value="2">2x Speed</option>
+                    <option value="4" selected>4x Speed</option>
+                    <option value="8">8x Speed</option>
+                </select>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-row" style="margin-top: 0.5rem;">
+                <div class="stat-item">
+                    <span class="stat-value text-accent" id="tc-active-evs">0</span>
+                    <span class="stat-label">Active EVs</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value text-corridor" id="tc-signals-overridden">0</span>
+                    <span class="stat-label">Override</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value text-cyan" id="tc-corridors">0</span>
+                    <span class="stat-label">Corridors</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value text-muted" id="tc-total-signals">0</span>
+                    <span class="stat-label">Signals</span>
+                </div>
+            </div>
+
+            <div class="stats-row" style="margin-top:0.5rem;">
+                <div class="stat-item" style="padding:0.45rem 0.3rem;">
+                    <span class="stat-value text-cyan" style="font-size:0.95rem;" id="tc-out-tt">-0%</span>
+                    <span class="stat-label" style="font-size:0.6rem;">Travel Time</span>
+                </div>
+                <div class="stat-item" style="padding:0.45rem 0.3rem;">
+                    <span class="stat-value text-corridor" style="font-size:0.95rem;" id="tc-out-energy">+0%</span>
+                    <span class="stat-label" style="font-size:0.6rem;">Energy Eff.</span>
+                </div>
+                <div class="stat-item" style="padding:0.45rem 0.3rem;">
+                    <span class="stat-value text-warning" style="font-size:0.95rem;" id="tc-out-cong">-0%</span>
+                    <span class="stat-label" style="font-size:0.6rem;">Congestion</span>
+                </div>
+                <div class="stat-item" style="padding:0.45rem 0.3rem;">
+                    <span class="stat-value" style="font-size:0.95rem; color:var(--success);" id="tc-out-flow">0 km/h</span>
+                    <span class="stat-label" style="font-size:0.6rem;">Flow Speed</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Emergency Alerts -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-bell" style="color:var(--severity-critical);"></i> Emergency Alerts</h3>
+            </div>
+            <div id="tc-emergency-alerts" class="tc-panel" style="max-height: 220px;">
+                <div style="text-align:center; padding:1rem; color:var(--text-muted); font-size:0.85rem;">
+                    <i class="fa-solid fa-check-circle" style="color:var(--success); margin-right:4px;"></i> All clear
+                </div>
+            </div>
+        </div>
+
+
+
+        <!-- Vehicle Tracking -->
+        <div class="glass-card" style="flex:1; overflow:hidden;">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-location-crosshairs text-cyan"></i> Vehicle Tracking</h3>
+            </div>
+            <div style="overflow-x:auto; max-height:250px; overflow-y:auto;">
+                <table class="ev-table">
+                    <thead>
+                        <tr>
+                            <th>Vehicle</th>
+                            <th>Type</th>
+                            <th>Speed</th>
+                            <th>ETA</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tc-vehicle-table">
+                        <tr><td colspan="4" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No emergency vehicles active</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Event Timeline -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-clock-rotate-left" style="color:var(--warning);"></i> Event Log</h3>
+            </div>
+            <div class="timeline" id="tc-timeline" style="max-height:180px; overflow-y:auto;">
+                <div class="timeline-item">
+                    <div class="timeline-time">--:--:--</div>
+                    <div class="timeline-text text-muted">Waiting for simulation data...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% load static %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // ──── Initialize Map ────
+    const map = L.map('map').setView([12.9300, 77.6250], 14);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri',
+        maxNativeZoom: 17,
+        maxZoom: 19
+    }).addTo(map);
+
+    // ──── Timeline Log ────
+    const timelineEvents = [];
+    function addTimelineEvent(text, type) {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        timelineEvents.unshift({ text, type, time: timeStr });
+        if (timelineEvents.length > 15) timelineEvents.pop();
+        renderTimeline();
+    }
+
+    function renderTimeline() {
+        const el = document.getElementById('tc-timeline');
+        if (!el) return;
+        el.innerHTML = timelineEvents.map(ev => `
+            <div class="timeline-item ${ev.type || ''}">
+                <div class="timeline-time">${ev.time}</div>
+                <div class="timeline-text">${ev.text}</div>
+            </div>
+        `).join('');
+    }
+
+    addTimelineEvent('Traffic Control Room Online', 'success');
+
+    // ──── Simulation Engine ────
+    const tcLocSelect = document.getElementById('tc-location-select');
+    const sim = new EVRSimulation(map, {
+        location: 'koramangala',
+        speedMultiplier: 4,
+        onStats: (stats) => {
+            document.getElementById('sim-time').textContent = stats.simTime;
+            document.getElementById('tc-active-evs').textContent = stats.activeEVs;
+            document.getElementById('tc-signals-overridden').textContent = stats.signalsOverridden;
+            document.getElementById('tc-corridors').textContent = stats.corridorsActive;
+            document.getElementById('tc-total-signals').textContent = stats.totalSignals;
+
+            const badge = document.getElementById('nav-emergency-badge');
+            if (badge) {
+                badge.textContent = stats.activeEVs;
+                badge.style.display = stats.activeEVs > 0 ? 'flex' : 'none';
+            }
+        },
+        onEmergencies: (emergencies) => {
+            updateTCAlerts(emergencies);
+            updateTCVehicleTable(emergencies);
+        },
+        onLog: (type, text) => {
+            addTimelineEvent(text, type === 'fire_engine' ? 'fire' : ((type === 'ambulance' || type === 'genai') ? 'active' : ''));
+        },
+        onLocationChange: (areaId) => {
+            if (tcLocSelect) tcLocSelect.value = areaId;
+        },
+    });
+
+    // Mark system online
+    document.querySelector('.status-indicator').style.backgroundColor = 'var(--success)';
+    document.querySelector('.nav-status span').textContent = 'System Online';
+
+    if (tcLocSelect) {
+        tcLocSelect.addEventListener('change', (e) => sim.setLocation(e.target.value));
+    }
+
+    const tcToggleBtn = document.getElementById('tc-toggle-sim');
+    const tcSpeedSelect = document.getElementById('tc-speed-select');
+    if (tcToggleBtn) {
+        tcToggleBtn.addEventListener('click', () => {
+            if (sim.running) {
+                sim.stop();
+                tcToggleBtn.innerHTML = '<i class="fa-solid fa-play"></i> Resume Sim';
+            } else {
+                sim.start();
+                tcToggleBtn.innerHTML = '<i class="fa-solid fa-pause"></i> Pause Sim';
+            }
+        });
+    }
+    if (tcSpeedSelect) {
+        tcSpeedSelect.addEventListener('change', (e) => {
+            const val = parseFloat(e.target.value);
+            if (!Number.isNaN(val) && val > 0) sim.speedMul = val;
+        });
+    }
+
+    sim.start();
+
+    async function refreshTCOutcomes() {
+        try {
+            const res = await fetch('/api/routing/outcomes/');
+            if (!res.ok) return;
+            const d = await res.json();
+            const tt = d.travel_time || {};
+            const en = d.energy_efficiency || {};
+            const cg = d.congestion || {};
+            const fl = d.flow || {};
+            document.getElementById('tc-out-tt').textContent = `-${tt.reduction_pct || 0}%`;
+            document.getElementById('tc-out-energy').textContent = `+${en.efficiency_gain_pct || 0}%`;
+            document.getElementById('tc-out-cong').textContent = `-${cg.reduction_pct || 0}%`;
+            document.getElementById('tc-out-flow').textContent = `${fl.optimized_speed_kmh || 0} km/h`;
+        } catch (err) {}
+    }
+    refreshTCOutcomes();
+    setInterval(refreshTCOutcomes, 8000);
+    try {
+        const tcBC = new BroadcastChannel('evrs-sim');
+        tcBC.onmessage = (ev) => {
+            if (ev.data && (ev.data.type === 'dispatch' || ev.data.type === 'ev_arrived')) {
+                setTimeout(refreshTCOutcomes, 350);
+            }
+        };
+    } catch (e) {}
+
+    // Check for pending dispatches from the Dispatch page
+    const pendingStr = sessionStorage.getItem('evrs_pending_dispatches');
+    if (pendingStr) {
+        try {
+            const pending = JSON.parse(pendingStr);
+            const now = Date.now();
+            pending.forEach(p => {
+                // Only process dispatches from the last 5 minutes (300,000 ms)
+                if (now - p.timestamp < 300000) {
+                    sim.dispatch(p.type, p.area, {
+                        severity: p.severity || 'high',
+                        preferredHospitalId: p.preferredHospitalId || null,
+                        decisionMode: p.decisionMode || 'ai_balanced',
+                        requiredResources: p.requiredResources || null,
+                        originPos: p.originPos || null,
+                        precomputedDecision: p.precomputed || null,
+                    });
+                }
+            });
+        } catch (e) {
+            console.error('Failed to parse pending dispatches', e);
+        }
+        sessionStorage.removeItem('evrs_pending_dispatches');
+    }
+
+    // ──── Update UI Helpers ────
+    function updateTCAlerts(emergencies) {
+        const el = document.getElementById('tc-emergency-alerts');
+        if (!el) return;
+        if (!emergencies || emergencies.length === 0) {
+            el.innerHTML = '<div style="text-align:center;padding:1rem;color:var(--text-muted);font-size:0.85rem;"><i class="fa-solid fa-check-circle" style="color:var(--success);margin-right:4px;"></i> All clear</div>';
+            return;
+        }
+        el.innerHTML = emergencies.map(em => {
+            const isFire = em.type === 'fire_engine';
+            const isPolice = em.type === 'police_car';
+            const severity = isFire ? 'critical' : 'high';
+            const icon = isFire ? 'fa-fire-flame-curved' : isPolice ? 'fa-shield-halved' : 'fa-truck-medical';
+            const typeIcon = isFire ? 'fire' : isPolice ? 'police' : 'ambulance';
+            const title = isFire ? 'Fire Engine Active' : isPolice ? 'Police Car Active' : 'Ambulance En Route';
+            return `<div class="emergency-alert ${severity}">
+                <div class="alert-icon ${typeIcon}"><i class="fa-solid ${icon}"></i></div>
+                <div class="alert-content">
+                    <div class="alert-title">${title}</div>
+                    <div class="alert-detail">${em.id} • ${em.speed} km/h • → ${em.destination}</div>
+                </div>
+                <span class="alert-badge ${severity}">${severity}</span>
+            </div>`;
+        }).join('');
+    }
+
+
+
+    function updateTCVehicleTable(emergencies) {
+        const el = document.getElementById('tc-vehicle-table');
+        if (!el) return;
+        if (!emergencies || emergencies.length === 0) {
+            el.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:1.5rem;color:var(--text-muted);">No emergency vehicles active</td></tr>';
+            return;
+        }
+        el.innerHTML = emergencies.map(em => {
+            const isFire = em.type === 'fire_engine';
+            const isPolice = em.type === 'police_car';
+            const cls = isFire ? 'fire' : isPolice ? 'police' : 'ambulance';
+            const name = isFire ? '🔥 Fire' : isPolice ? '🚔 Police' : '🚑 Amb';
+            const icon = isFire ? 'fa-fire' : isPolice ? 'fa-shield-halved' : 'fa-truck-medical';
+            const etaColor = isFire ? 'var(--fire-orange)' : isPolice ? '#448aff' : 'var(--ambulance-cyan)';
+            return `<tr>
+                <td style="font-weight:600;font-size:0.78rem;">${em.id}</td>
+                <td><span class="ev-type-badge ${cls}"><i class="fa-solid ${icon}"></i> ${name}</span></td>
+                <td>${em.speed} km/h</td>
+                <td style="font-weight:700;color:${etaColor};">${em.eta}s</td>
+            </tr>`;
+        }).join('');
+    }
+});
+</script>
+{% endblock %}

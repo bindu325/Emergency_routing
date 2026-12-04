@@ -1,0 +1,996 @@
+{% extends 'base.html' %}
+
+{% block title %}Dispatch - Intelligent EVRS{% endblock %}
+{% block nav_active_dispatch %}active{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid dispatch-layout">
+    <!-- Left: Dispatch Form -->
+    <div class="side-panel" style="overflow-y:visible;">
+        <div class="glass-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-bolt text-accent"></i> Dispatch Emergency</h3>
+            </div>
+
+            <form id="dispatchForm">
+                <!-- Emergency Type -->
+                <div class="form-group">
+                    <label class="form-label">Emergency Type</label>
+                    <select id="evType" class="form-control-dark">
+                        <option value="ambulance">🚑 Ambulance</option>
+                        <option value="fire_engine">🔥 Fire Engine</option>
+                        <option value="police_car">🚔 Police Car</option>
+                    </select>
+                </div>
+
+                <!-- Severity -->
+                <div class="form-group">
+                    <label class="form-label">Severity Level</label>
+                    <div class="severity-selector">
+                        <button type="button" class="severity-btn active" data-severity="critical">Critical</button>
+                        <button type="button" class="severity-btn" data-severity="high">High</button>
+                        <button type="button" class="severity-btn" data-severity="medium">Medium</button>
+                        <button type="button" class="severity-btn" data-severity="low">Low</button>
+                    </div>
+                </div>
+
+                <!-- Location Area -->
+                <div class="form-group">
+                    <label class="form-label">Area / Location</label>
+                    <select id="dispatchArea" class="form-control-dark">
+                        <option value="koramangala">📍 Koramangala</option>
+                        <option value="indiranagar">📍 Indiranagar</option>
+                        <option value="mg_road">📍 MG Road / Brigade Road</option>
+                        <option value="whitefield">📍 Whitefield</option>
+                        <option value="jayanagar">📍 Jayanagar</option>
+                        <option value="electronic_city">📍 Electronic City</option>
+                    </select>
+                </div>
+
+                <!-- Destination Hospital Override / Auto -->
+                <div class="form-group">
+                    <label class="form-label">Destination Hospital <span style="font-weight:400; text-transform:none;">(specific or AI decision)</span></label>
+                    <select id="dispatchHospital" class="form-control-dark">
+                        <option value="">🤖 Auto — Decision-Based AI Selection</option>
+                    </select>
+                </div>
+
+                <!-- Decision Mode & Specialty -->
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+                    <div class="form-group">
+                        <label class="form-label">Decision Criteria</label>
+                        <select id="dispatchDecisionMode" class="form-control-dark">
+                            <option value="ai_balanced" selected>AI Balanced</option>
+                            <option value="nearest">Nearest Route</option>
+                            <option value="max_beds">Max Available Beds</option>
+                            <option value="specialty_icu">ICU / Critical Care</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Medical Specialty</label>
+                        <select id="dispatchSpecialty" class="form-control-dark">
+                            <option value="">Auto (By Case)</option>
+                            <option value="icu">Cardiac / ICU</option>
+                            <option value="trauma">Trauma Center</option>
+                            <option value="burn">Burn Unit</option>
+                            <option value="general">General (Any Bed)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Incident Origin Landmark -->
+                <div class="form-group">
+                    <label class="form-label">Incident Origin Point</label>
+                    <select id="originLandmark" class="form-control-dark">
+                        <option value="">📍 Auto — Nearest Zone Hotspot</option>
+                    </select>
+                </div>
+
+                <!-- Triage / Incident Notes -->
+                <div class="form-group">
+                    <label class="form-label">Incident Description / Triage Notes <span style="font-weight:400; text-transform:none;">(optional)</span></label>
+                    <input type="text" id="dispatchNotes" class="form-control-dark" placeholder="e.g. Chest pain near junction, 1 patient">
+                </div>
+
+                <button type="submit" class="btn-primary" style="width:100%; justify-content:center; padding:0.8rem;" id="dispatchBtn">
+                    <i class="fa-solid fa-bolt"></i> Dispatch Now
+                </button>
+            </form>
+
+            <div id="dispatchMsg" style="margin-top:0.75rem; display:none; padding:0.5rem 0.75rem; border-radius:8px; font-size:0.85rem;"></div>
+        </div>
+
+        <!-- Quick Dispatch Presets -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-bookmark" style="color:var(--warning)"></i> Quick Presets</h3>
+            </div>
+            <div class="preset-grid">
+                <button class="preset-btn" data-type="ambulance" data-area="koramangala" data-severity="critical">
+                    <i class="fa-solid fa-heart-pulse text-accent"></i>
+                    <div>
+                        <div style="font-weight:600;">Cardiac</div>
+                        <div style="font-size:0.68rem; color:var(--text-muted);">Koramangala</div>
+                    </div>
+                </button>
+                <button class="preset-btn" data-type="fire_engine" data-area="indiranagar" data-severity="critical">
+                    <i class="fa-solid fa-fire text-orange"></i>
+                    <div>
+                        <div style="font-weight:600;">Fire</div>
+                        <div style="font-size:0.68rem; color:var(--text-muted);">Indiranagar</div>
+                    </div>
+                </button>
+                <button class="preset-btn" data-type="ambulance" data-area="mg_road" data-severity="high">
+                    <i class="fa-solid fa-car-burst text-warning"></i>
+                    <div>
+                        <div style="font-weight:600;">Accident</div>
+                        <div style="font-size:0.68rem; color:var(--text-muted);">MG Road</div>
+                    </div>
+                </button>
+                <button class="preset-btn" data-type="ambulance" data-area="whitefield" data-severity="medium">
+                    <i class="fa-solid fa-lungs text-cyan"></i>
+                    <div>
+                        <div style="font-weight:600;">Respiratory</div>
+                        <div style="font-size:0.68rem; color:var(--text-muted);">Whitefield</div>
+                    </div>
+                </button>
+                <button class="preset-btn" data-type="fire_engine" data-area="electronic_city" data-severity="high">
+                    <i class="fa-solid fa-fire-flame-curved text-orange"></i>
+                    <div>
+                        <div style="font-weight:600;">Industrial Fire</div>
+                        <div style="font-size:0.68rem; color:var(--text-muted);">Electronic City</div>
+                    </div>
+                </button>
+                <button class="preset-btn" data-type="ambulance" data-area="jayanagar" data-severity="critical">
+                    <i class="fa-solid fa-brain text-accent"></i>
+                    <div>
+                        <div style="font-weight:600;">Stroke</div>
+                        <div style="font-size:0.68rem; color:var(--text-muted);">Jayanagar</div>
+                    </div>
+                </button>
+                <button class="preset-btn" data-type="police_car" data-area="mg_road" data-severity="high">
+                    <i class="fa-solid fa-shield-halved" style="color:#448aff;"></i>
+                    <div>
+                        <div style="font-weight:600;">Crime Scene</div>
+                        <div style="font-size:0.68rem; color:var(--text-muted);">MG Road</div>
+                    </div>
+                </button>
+                <button class="preset-btn" data-type="police_car" data-area="whitefield" data-severity="medium">
+                    <i class="fa-solid fa-car-rear" style="color:#448aff;"></i>
+                    <div>
+                        <div style="font-weight:600;">Hit & Run</div>
+                        <div style="font-size:0.68rem; color:var(--text-muted);">Whitefield</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Dispatch Status & Mini Map -->
+    <div style="display:flex; flex-direction:column; gap:1.25rem; min-width:0;">
+        <!-- Dispatch Performance Strip -->
+        <div class="glass-card" style="padding:1rem;">
+            <div class="stats-row">
+                <div class="stat-item">
+                    <span class="stat-value text-cyan" id="dstat-total">0</span>
+                    <span class="stat-label">Total Requests</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value text-accent" id="dstat-active">0</span>
+                    <span class="stat-label">En Route</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" style="color:var(--success);" id="dstat-arrived">0</span>
+                    <span class="stat-label">Completed</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value text-warning" id="dstat-avg-dist">0.0 km</span>
+                    <span class="stat-label">Avg Route</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Dispatches & History Table -->
+        <div class="glass-card">
+            <div class="card-header" style="flex-wrap:wrap; gap:0.5rem;">
+                <h3><i class="fa-solid fa-list-check"></i> Dispatch Monitor</h3>
+                <div style="display:flex; align-items:center; gap:0.5rem;">
+                    <select id="dispatch-table-filter" class="form-control-dark" style="width:auto; padding:0.3rem 0.65rem; font-size:0.75rem;">
+                        <option value="active">Active En Route</option>
+                        <option value="all">All &amp; Completed</option>
+                    </select>
+                    <span id="dispatch-count" class="text-muted" style="font-size:0.8rem;">0 active</span>
+                </div>
+            </div>
+            <div style="overflow-x:auto; max-height:310px; overflow-y:auto;">
+                <table class="ev-table">
+                    <thead>
+                        <tr>
+                            <th>Vehicle ID</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Destination</th>
+                            <th>Severity</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dispatchTableBody">
+                        <tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--text-muted);">No active dispatches.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Mini Map Route Preview -->
+        <div class="glass-card" style="padding: 1rem;">
+            <div class="card-header" style="margin-bottom:0.5rem;">
+                <h3><i class="fa-solid fa-route text-cyan"></i> Route &amp; Area Preview</h3>
+                <span id="dispatch-route-summary" class="text-muted" style="font-size:0.75rem;">Select area or dispatch to preview path</span>
+            </div>
+            <div class="mini-map-container" style="height:230px;">
+                <div id="dispatch-map"></div>
+            </div>
+        </div>
+
+        <!-- Dispatch Feed -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-clock-rotate-left" style="color:var(--ambulance-cyan);"></i> Dispatch Feed</h3>
+            </div>
+            <div class="dispatch-feed" id="dispatchFeed">
+                <div style="text-align:center; padding:1rem; color:var(--text-muted); font-size:0.85rem;">
+                    Waiting for dispatch events...
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 6-Layer AI Pipeline Trace Modal -->
+<div class="hm-modal-backdrop" id="trace-modal">
+    <div class="hm-modal" style="max-width:720px;">
+        <div class="card-header">
+            <h3 id="trace-modal-title"><i class="fa-solid fa-diagram-project text-cyan"></i> AI Pipeline Decision Trace</h3>
+            <button type="button" class="hm-btn-sm" id="close-trace-modal"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="trace-modal-body" style="display:flex; flex-direction:column; gap:0.85rem; font-size:0.82rem;">
+            <div class="text-muted" style="text-align:center; padding:1.5rem;">Loading pipeline trace...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // ──── Severity Selector ────
+    const severityBtns = document.querySelectorAll('.severity-btn');
+    let selectedSeverity = 'critical';
+    severityBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            severityBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedSeverity = btn.dataset.severity;
+        });
+    });
+
+    // ──── Mini Map ────
+    const LOCATIONS = {
+        koramangala:      { center: [12.9300, 77.6250], zoom: 14 },
+        indiranagar:      { center: [12.9784, 77.6408], zoom: 14 },
+        mg_road:          { center: [12.9716, 77.6070], zoom: 15 },
+        whitefield:       { center: [12.9698, 77.7500], zoom: 14 },
+        jayanagar:        { center: [12.9250, 77.5938], zoom: 14 },
+        electronic_city:  { center: [12.8390, 77.6772], zoom: 14 },
+    };
+
+    const miniMap = L.map('dispatch-map', { zoomControl: false, attributionControl: false }).setView([12.9300, 77.6250], 13);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 17, maxZoom: 19 }).addTo(miniMap);
+
+    const areaSelect = document.getElementById('dispatchArea');
+    const dispatchHospitalSelect = document.getElementById('dispatchHospital');
+    const dispatchDecisionSelect = document.getElementById('dispatchDecisionMode');
+    const dispatchSpecialtySelect = document.getElementById('dispatchSpecialty');
+    const originLandmarkSelect = document.getElementById('originLandmark');
+    const tableFilterSelect = document.getElementById('dispatch-table-filter');
+    let previewLayers = [];
+    let latestDispatchesById = {};
+
+    function clearRoutePreview() {
+        previewLayers.forEach(l => miniMap.removeLayer(l));
+        previewLayers = [];
+        const lbl = document.getElementById('dispatch-route-summary');
+        if (lbl) lbl.textContent = 'Select area or dispatch to preview path';
+    }
+
+    function renderRoutePreview(path, originPos, destHospital, summaryLabel) {
+        clearRoutePreview();
+        const pts = Array.isArray(path) && path.length >= 2 ? path : null;
+        if (!pts && !originPos) return;
+        if (originPos) {
+            const m1 = L.circleMarker(originPos, {
+                radius: 7, color: '#ff4757', fillColor: '#ff4757', fillOpacity: 0.9, weight: 2,
+            }).addTo(miniMap).bindTooltip('Incident Origin', { direction: 'top' });
+            previewLayers.push(m1);
+        }
+        if (destHospital && destHospital.lat && destHospital.lng) {
+            const m2 = L.circleMarker([destHospital.lat, destHospital.lng], {
+                radius: 8, color: '#2ed573', fillColor: '#2ed573', fillOpacity: 0.9, weight: 2,
+            }).addTo(miniMap).bindTooltip(`🏥 ${destHospital.name || 'Hospital'}`, { direction: 'top' });
+            previewLayers.push(m2);
+        }
+        if (pts) {
+            const line = L.polyline(pts, { color: '#00e5ff', weight: 4, opacity: 0.9, dashArray: '8,6' }).addTo(miniMap);
+            previewLayers.push(line);
+            miniMap.fitBounds(L.latLngBounds(pts.map(p => L.latLng(p[0], p[1]))).pad(0.25), { maxZoom: 15 });
+        } else if (originPos) {
+            miniMap.setView(originPos, 14);
+        }
+        const lbl = document.getElementById('dispatch-route-summary');
+        if (lbl && summaryLabel) lbl.textContent = summaryLabel;
+    }
+
+    function syncDispatchDecisionState() {
+        if (!dispatchHospitalSelect || !dispatchDecisionSelect) return;
+        const manual = Boolean(dispatchHospitalSelect.value);
+        dispatchDecisionSelect.disabled = manual;
+        dispatchDecisionSelect.style.opacity = manual ? '0.55' : '1';
+        if (dispatchSpecialtySelect) {
+            dispatchSpecialtySelect.disabled = manual;
+            dispatchSpecialtySelect.style.opacity = manual ? '0.55' : '1';
+        }
+    }
+
+    async function loadOriginLandmarks(activeAreaId) {
+        if (!originLandmarkSelect) return;
+        try {
+            const res = await fetch(`/api/simulation/locations/${encodeURIComponent(activeAreaId)}/`);
+            if (!res.ok) return;
+            const prof = await res.json();
+            const pts = [
+                ...(prof.landmarks || []).map(l => ({ ...l, kind: 'Landmark' })),
+                ...(prof.hotspots || []).map(h => ({ ...h, kind: 'Hotspot' })),
+            ];
+            let html = '<option value="">📍 Auto — Nearest Zone Hotspot</option>';
+            html += pts.map(p => `<option value="${p.lat},${p.lng}">${escapeHtml(p.name)} (${p.kind})</option>`).join('');
+            originLandmarkSelect.innerHTML = html;
+        } catch (err) {
+            originLandmarkSelect.innerHTML = '<option value="">📍 Auto — Nearest Zone Hotspot</option>';
+        }
+    }
+
+    async function loadDispatchFormHospitals(activeAreaId) {
+        if (!dispatchHospitalSelect) return;
+        const prev = dispatchHospitalSelect.value;
+        try {
+            const resp = await fetch('/api/hospitals/');
+            if (!resp.ok) return;
+            const list = await resp.json();
+            if (!Array.isArray(list)) return;
+            const areaHospitals = list.filter(h => h.area_id === activeAreaId);
+            const otherHospitals = list.filter(h => h.area_id !== activeAreaId);
+            const optHtml = (h, showArea) => {
+                const statusTag = !h.accepting_emergencies
+                    ? 'Diverting'
+                    : (h.available_beds <= 0 ? 'Full' : `${h.available_beds}/${h.total_beds} beds, ${h.icu_beds_available} ICU`);
+                const prefix = showArea && h.area_name ? `[${h.area_name}] ` : '';
+                return `<option value="${h.id}">${prefix}${escapeHtml(h.name)} (${statusTag})</option>`;
+            };
+            let html = '<option value="">🤖 Auto — Decision-Based AI Selection</option>';
+            if (areaHospitals.length) {
+                html += `<optgroup label="Selected Area Hospitals">${areaHospitals.map(h => optHtml(h, false)).join('')}</optgroup>`;
+            }
+            if (otherHospitals.length) {
+                html += `<optgroup label="Other Live Map Zones">${otherHospitals.map(h => optHtml(h, true)).join('')}</optgroup>`;
+            }
+            dispatchHospitalSelect.innerHTML = html;
+            if (prev && list.some(h => String(h.id) === String(prev))) {
+                dispatchHospitalSelect.value = prev;
+            }
+            syncDispatchDecisionState();
+        } catch (err) {
+            console.warn('Could not load hospitals for dispatch form', err);
+        }
+    }
+
+    if (dispatchHospitalSelect) {
+        dispatchHospitalSelect.addEventListener('change', syncDispatchDecisionState);
+    }
+
+    areaSelect.addEventListener('change', (e) => {
+        const loc = LOCATIONS[e.target.value];
+        clearRoutePreview();
+        if (loc) miniMap.flyTo(loc.center, loc.zoom, { duration: 1 });
+        loadDispatchFormHospitals(e.target.value);
+        loadOriginLandmarks(e.target.value);
+    });
+    loadDispatchFormHospitals(areaSelect.value);
+    loadOriginLandmarks(areaSelect.value);
+
+    // ──── CSRF & Fetch Helper ────
+    function getCsrfToken() {
+        const input = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (input && input.value) return input.value;
+        const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text == null ? '' : String(text);
+        return div.innerHTML;
+    }
+
+    function removeEvFromLocalSim(emergencyId, vehicleId) {
+        try {
+            const raw = localStorage.getItem('evrs_sim_state');
+            if (!raw) return;
+            const state = JSON.parse(raw);
+            if (!state || !Array.isArray(state.activeEvs)) return;
+            state.activeEvs = state.activeEvs.filter(
+                ev => ev.emergencyId !== emergencyId && (!vehicleId || ev.id !== vehicleId)
+            );
+            state.savedAtMs = Date.now();
+            if (!state.activeEvs.length) state.lastGenAI = null;
+            localStorage.setItem('evrs_sim_state', JSON.stringify(state));
+        } catch (e) {}
+    }
+
+    // ──── Dispatch Count Tracker ────
+    let dispatchCount = 0;
+
+    async function reconcileSimStateArrivals() {
+        try {
+            const raw = localStorage.getItem('evrs_sim_state');
+            if (!raw) return;
+            const state = JSON.parse(raw);
+            if (!state || !Array.isArray(state.activeEvs) || !state.activeEvs.length) return;
+
+            const elapsedRealS = Math.max(0, (Date.now() - (state.savedAtMs || Date.now())) / 1000);
+            const dtSim = state.running ? elapsedRealS * 4 : 0;
+            const stillActive = [];
+            let changed = false;
+
+            for (const ev of state.activeEvs) {
+                const len = ev.len || 1000;
+                const speedMs = ev.speedMs || (50 * 1000 / 3600);
+                const prog = (ev.progress || 0) + (speedMs * dtSim) / len;
+                if (prog >= 1) {
+                    changed = true;
+                    if (ev.emergencyId) {
+                        await fetch('/api/intelligence/pipeline/feedback/', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCsrfToken(),
+                            },
+                            body: JSON.stringify({
+                                emergency_id: ev.emergencyId,
+                                simulation_step: Math.round((state.simTime || 0) + dtSim),
+                                vehicle_lat: ev.route ? ev.route[ev.route.length - 1][0] : 0,
+                                vehicle_lng: ev.route ? ev.route[ev.route.length - 1][1] : 0,
+                                vehicle_speed: speedMs,
+                                elapsed_time: Math.round(len / speedMs),
+                                remaining_distance: 0,
+                                status: 'arrived',
+                            }),
+                        }).catch(() => {});
+                    }
+                    addFeedItem('fa-circle-check', `${ev.id} arrived at ${ev.destination}`, 'var(--success)');
+                } else {
+                    stillActive.push(ev);
+                }
+            }
+
+            if (changed) {
+                state.activeEvs = stillActive;
+                state.savedAtMs = Date.now();
+                state.simTime = (state.simTime || 0) + dtSim;
+                if (!stillActive.length) state.lastGenAI = null;
+                localStorage.setItem('evrs_sim_state', JSON.stringify(state));
+            }
+        } catch (err) {
+            // Ignore localStorage parse errors
+        }
+    }
+
+    async function loadStatsStrip() {
+        try {
+            const res = await fetch('/api/emergency/stats/');
+            if (!res.ok) return;
+            const s = await res.json();
+            document.getElementById('dstat-total').textContent = s.total || 0;
+            document.getElementById('dstat-active').textContent = s.in_transit || 0;
+            document.getElementById('dstat-arrived').textContent = s.arrived || 0;
+            const avgKm = s.avg_distance ? (s.avg_distance / 1000).toFixed(1) : '0.0';
+            document.getElementById('dstat-avg-dist').textContent = `${avgKm} km`;
+        } catch (e) {}
+    }
+
+    async function loadDispatches() {
+        try {
+            await reconcileSimStateArrivals();
+            loadStatsStrip();
+            const showAll = tableFilterSelect && tableFilterSelect.value === 'all';
+            const res = await fetch('/api/emergency/');
+            if (!res.ok) return;
+            const data = await res.json();
+            const list = Array.isArray(data) ? data : (data.results || []);
+            latestDispatchesById = {};
+            list.forEach(item => { latestDispatchesById[item.id] = item; });
+
+            const filteredList = showAll
+                ? list
+                : list.filter(item => item.status !== 'arrived' && item.status !== 'cancelled');
+            const seenVehicleIds = new Set(list.filter(i => i.status !== 'arrived' && i.status !== 'cancelled').map(i => i.vehicle_id).filter(Boolean));
+
+            const simExtras = [];
+            try {
+                const rawSim = localStorage.getItem('evrs_sim_state');
+                if (rawSim) {
+                    const simState = JSON.parse(rawSim);
+                    for (const ev of (simState.activeEvs || [])) {
+                        if (!seenVehicleIds.has(ev.id)) {
+                            simExtras.push({
+                                vehicle_id: ev.id,
+                                emergency_type: ev.type === 'fire_engine' ? 'fire' : (ev.type === 'police_car' ? 'police' : 'trauma'),
+                                type_display: ev.type === 'fire_engine' ? 'Fire Engine' : (ev.type === 'police_car' ? 'Police Car' : 'Ambulance'),
+                                status: 'in_transit',
+                                status_display: 'En Route',
+                                assigned_hospital_name: ev.destination || ev.areaId,
+                                priority: ev.severity || 'high',
+                            });
+                        }
+                    }
+                }
+            } catch (e) {}
+
+            const combined = [...simExtras, ...filteredList];
+            const tbody = document.getElementById('dispatchTableBody');
+
+            const activeCount = list.filter(i => i.status !== 'arrived' && i.status !== 'cancelled').length + simExtras.length;
+            dispatchCount = activeCount;
+            document.getElementById('dispatch-count').textContent = showAll
+                ? `${combined.length} total (${activeCount} active)`
+                : `${activeCount} active`;
+
+            if (!combined.length) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--text-muted);">No dispatches found for this view.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = combined.slice(0, 15).map(item => {
+                const isFire = item.emergency_type === 'fire';
+                const isPolice = item.emergency_type === 'police';
+                const typeClass = isFire ? 'fire' : (isPolice ? 'police' : 'ambulance');
+                const icon = isFire ? 'fa-fire' : (isPolice ? 'fa-shield-halved' : 'fa-truck-medical');
+                const dest = item.assigned_hospital_name || 'Auto-assigning';
+                const isActive = item.status !== 'arrived' && item.status !== 'cancelled';
+                const dotColor = item.status === 'arrived'
+                    ? 'var(--success)'
+                    : (item.status === 'cancelled' ? 'var(--text-muted)' : 'var(--corridor-green)');
+                const actionsHtml = item.id
+                    ? `<div style="display:flex; gap:0.3rem; flex-wrap:nowrap;">
+                        <button type="button" class="hm-btn-sm" data-trace-id="${item.id}" title="View 6-layer AI decision trace" style="padding:0.25rem 0.45rem; font-size:0.68rem;">
+                            <i class="fa-solid fa-diagram-project text-cyan"></i> Trace
+                        </button>
+                        ${isActive ? `
+                        <button type="button" class="hm-btn-sm" data-arrive-id="${item.id}" title="Complete arrival" style="padding:0.25rem 0.4rem; font-size:0.68rem; color:var(--success); border-color:rgba(46,213,115,0.35);">
+                            <i class="fa-solid fa-check"></i>
+                        </button>
+                        <button type="button" class="hm-btn-sm" data-cancel-id="${item.id}" title="Cancel dispatch" style="padding:0.25rem 0.4rem; font-size:0.68rem; color:var(--severity-critical); border-color:rgba(255,23,68,0.35);">
+                            <i class="fa-solid fa-ban"></i>
+                        </button>` : ''}
+                       </div>`
+                    : `<span class="text-muted" style="font-size:0.7rem;">Live Sim</span>`;
+
+                return `<tr>
+                    <td style="font-weight:600; font-size:0.78rem;">${escapeHtml(item.vehicle_id || ('REQ-' + item.id))}</td>
+                    <td><span class="ev-type-badge ${typeClass}"><i class="fa-solid ${icon}"></i> ${escapeHtml(item.type_display || item.emergency_type)}</span></td>
+                    <td><span class="ev-status"><span class="dot" style="background:${dotColor}; box-shadow:0 0 6px ${dotColor};"></span> ${escapeHtml(item.status_display || item.status)}</span></td>
+                    <td style="font-size:0.78rem;">${escapeHtml(dest)}</td>
+                    <td><span class="alert-badge ${escapeHtml(item.priority)}">${escapeHtml(item.priority)}</span></td>
+                    <td>${actionsHtml}</td>
+                </tr>`;
+            }).join('');
+        } catch (err) {
+            console.warn('Could not load emergency requests:', err);
+        }
+    }
+
+    if (tableFilterSelect) {
+        tableFilterSelect.addEventListener('change', loadDispatches);
+    }
+
+    // ──── AI Pipeline Trace Modal & Row Actions ────
+    const traceModal = document.getElementById('trace-modal');
+    const traceBody = document.getElementById('trace-modal-body');
+    const closeTraceBtn = document.getElementById('close-trace-modal');
+    if (closeTraceBtn) {
+        closeTraceBtn.addEventListener('click', () => traceModal.classList.remove('open'));
+    }
+    if (traceModal) {
+        traceModal.addEventListener('click', (e) => {
+            if (e.target === traceModal) traceModal.classList.remove('open');
+        });
+    }
+
+    async function openTraceModal(emergencyId) {
+        traceModal.classList.add('open');
+        traceBody.innerHTML = '<div class="text-muted" style="text-align:center; padding:1.5rem;">Loading 6-layer pipeline trace...</div>';
+        const cached = latestDispatchesById[emergencyId];
+        if (cached && cached.active_route && Array.isArray(cached.active_route.path)) {
+            renderRoutePreview(
+                cached.active_route.path,
+                [cached.origin_lat, cached.origin_lng],
+                cached.assigned_hospital_detail,
+                `${cached.vehicle_id || ('REQ-' + cached.id)} → ${cached.assigned_hospital_name || 'Hospital'} (${(cached.active_route.distance_m / 1000).toFixed(2)} km)`
+            );
+        }
+        try {
+            const res = await fetch(`/api/intelligence/pipeline/trace/${emergencyId}/`);
+            if (!res.ok) throw new Error('Unable to load trace');
+            const t = await res.json();
+            const em = t.emergency;
+            const ds = t.decision_support || {};
+            const perc = t.perception || {};
+            const ma = t.multi_agent || {};
+            const fb = t.feedback || {};
+            const out = t.outcomes || {};
+            const oTT = out.travel_time || {};
+            const oEN = out.energy_efficiency || {};
+            const oCG = out.congestion || {};
+            const oFL = out.flow || {};
+
+            document.getElementById('trace-modal-title').innerHTML =
+                `<i class="fa-solid fa-diagram-project text-cyan"></i> AI Pipeline Trace — ${escapeHtml(em.vehicle_id || ('REQ-' + em.id))}`;
+
+            traceBody.innerHTML = `
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                    <div class="hm-capacity-block">
+                        <div class="hm-tag zone" style="align-self:flex-start;">1. Emergency &amp; Perception Layer</div>
+                        <div><strong>Type:</strong> ${escapeHtml(em.emergency_type)} (${escapeHtml(em.priority.toUpperCase())})</div>
+                        <div><strong>Status:</strong> ${escapeHtml(em.status_display)}</div>
+                        <div><strong>Origin:</strong> ${em.origin_lat.toFixed(4)}, ${em.origin_lng.toFixed(4)}</div>
+                        <div class="text-muted">Hazards: ${(perc.hazards || []).length} • Signals Fused: ${Object.keys(perc.signal_states || {}).length}</div>
+                    </div>
+                    <div class="hm-capacity-block">
+                        <div class="hm-tag icu" style="align-self:flex-start;">2. Decision Support &amp; Hospital</div>
+                        <div><strong>Hospital:</strong> ${ds.hospital ? escapeHtml(ds.hospital.name) : 'None'}</div>
+                        ${ds.hospital ? `<div class="text-muted">Live Beds: ${ds.hospital.available_beds}/${ds.hospital.total_beds} • ICU: ${ds.hospital.icu_beds_available}</div>` : ''}
+                        <div><strong>Strategy:</strong> ${escapeHtml((ds.decision_mode || 'ai_balanced').toUpperCase())} (${escapeHtml(ds.selection_mode || 'auto')})</div>
+                        <div><strong>RL Score:</strong> ${ds.rl_score != null ? ds.rl_score : 'N/A'} (${escapeHtml(ds.rl_mode || 'ppo-heuristic')})</div>
+                    </div>
+                </div>
+                <div class="hm-capacity-block">
+                    <div class="hm-tag trauma" style="align-self:flex-start;">3. GenAI Reasoning &amp; Signal Corridor</div>
+                    <div>${escapeHtml(ds.genai_explanation || 'No explanation recorded.')}</div>
+                    <div class="text-muted">Distance: ${ds.distance_m ? (ds.distance_m / 1000).toFixed(2) + ' km' : 'N/A'} • Est. Time: ${ds.estimated_time_s ? Math.round(ds.estimated_time_s) + 's' : 'N/A'} • Active Corridors: ${(ds.signals || []).length}</div>
+                </div>
+                <div class="hm-capacity-block">
+                    <div class="hm-tag" style="align-self:flex-start; color:#b8c7ff;">4. Multi-Agent &amp; BDI Reasoning (${(ma.logs || []).length} logs, ${(ma.messages || []).length} msgs)</div>
+                    ${(ma.logs || []).slice(0, 4).map(l => `<div>• <strong>[${escapeHtml(l.agent_type.toUpperCase())}]</strong> ${escapeHtml(l.action)}: <span class="text-muted">${escapeHtml(l.reasoning)}</span></div>`).join('') || '<div class="text-muted">No agent logs recorded.</div>'}
+                </div>
+                <div class="hm-capacity-block">
+                    <div class="hm-tag" style="align-self:flex-start; color:var(--success); border-color:rgba(46,213,115,0.3);">5. Continuous Feedback &amp; Admission (${(fb.metrics || []).length} metrics)</div>
+                    <div>${fb.admission ? `✓ Auto-Admitted: <strong>${escapeHtml(fb.admission.patient_name)}</strong> (${escapeHtml(fb.admission.bed_type.toUpperCase())}, ${escapeHtml(fb.admission.status)})` : 'Waiting for arrival feedback / manual discharge'}</div>
+                    ${(fb.timeline || []).map(ev => `<div class="text-muted" style="font-size:0.75rem;">• ${escapeHtml(ev.event_type)}: ${escapeHtml(ev.message)}</div>`).join('')}
+                </div>
+                <div class="hm-capacity-block">
+                    <div class="hm-tag icu" style="align-self:flex-start;">6. Final Mission Outcomes (Travel Time • Energy Efficiency • Congestion • Flow)</div>
+                    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.5rem;">
+                        <div><span class="text-muted" style="font-size:0.7rem;">Travel Time</span><br><strong class="text-cyan">${oTT.optimized_s || 0}s</strong> <span class="text-muted">(-${oTT.reduction_pct || 0}%)</span></div>
+                        <div><span class="text-muted" style="font-size:0.7rem;">Energy Eff.</span><br><strong class="text-corridor">+${oEN.efficiency_gain_pct || 0}%</strong> <span class="text-muted">(${oEN.saved_kwh || 0} kWh)</span></div>
+                        <div><span class="text-muted" style="font-size:0.7rem;">Congestion</span><br><strong class="text-warning">${oCG.mitigated_pct || 0}%</strong> <span class="text-muted">(-${oCG.reduction_pct || 0}%)</span></div>
+                        <div><span class="text-muted" style="font-size:0.7rem;">Traffic Flow</span><br><strong style="color:var(--success);">${oFL.optimized_speed_kmh || 0} km/h</strong> <span class="text-muted">(${oFL.optimized_throughput_veh_hr || 0}/h)</span></div>
+                    </div>
+                </div>
+            `;
+        } catch (err) {
+            traceBody.innerHTML = `<div style="color:var(--severity-critical); padding:1rem;">${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    document.getElementById('dispatchTableBody').addEventListener('click', async (e) => {
+        const traceBtn = e.target.closest('[data-trace-id]');
+        if (traceBtn) {
+            openTraceModal(parseInt(traceBtn.dataset.traceId, 10));
+            return;
+        }
+        const arriveBtn = e.target.closest('[data-arrive-id]');
+        if (arriveBtn) {
+            const id = parseInt(arriveBtn.dataset.arriveId, 10);
+            const item = latestDispatchesById[id];
+            await fetch('/api/intelligence/pipeline/feedback/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                body: JSON.stringify({
+                    emergency_id: id,
+                    simulation_step: 100,
+                    vehicle_lat: item && item.assigned_hospital_detail ? item.assigned_hospital_detail.lat : 0,
+                    vehicle_lng: item && item.assigned_hospital_detail ? item.assigned_hospital_detail.lng : 0,
+                    vehicle_speed: 13.9,
+                    elapsed_time: item && item.total_travel_time ? item.total_travel_time : 90,
+                    remaining_distance: 0,
+                    status: 'arrived',
+                }),
+            });
+            removeEvFromLocalSim(id, item ? item.vehicle_id : null);
+            try {
+                const bc = new BroadcastChannel('evrs-sim');
+                bc.postMessage({ type: 'ev_arrived', id: item ? item.vehicle_id : `REQ-${id}`, destination: item ? item.assigned_hospital_name : 'Hospital' });
+                bc.postMessage({ type: 'hospital_updated' });
+                bc.close();
+            } catch (err) {}
+            addFeedItem('fa-circle-check', `${item ? item.vehicle_id : id} marked arrived`, 'var(--success)');
+            loadDispatchFormHospitals(areaSelect.value);
+            loadDispatches();
+            return;
+        }
+        const cancelBtn = e.target.closest('[data-cancel-id]');
+        if (cancelBtn) {
+            const id = parseInt(cancelBtn.dataset.cancelId, 10);
+            const item = latestDispatchesById[id];
+            await fetch(`/api/emergency/${id}/`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                body: JSON.stringify({ status: 'cancelled' }),
+            });
+            removeEvFromLocalSim(id, item ? item.vehicle_id : null);
+            addFeedItem('fa-ban', `${item ? item.vehicle_id : id} cancelled`, 'var(--severity-critical)');
+            loadDispatches();
+        }
+    });
+
+    // ──── Feed Log ────
+    function addFeedItem(icon, text, color) {
+        const feed = document.getElementById('dispatchFeed');
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        if (feed.querySelector('div[style*="text-align:center"]')) {
+            feed.innerHTML = '';
+        }
+
+        const item = document.createElement('div');
+        item.className = 'dispatch-feed-item';
+        item.innerHTML = `
+            <span class="feed-time">${timeStr}</span>
+            <i class="fa-solid ${icon}" style="color:${color}; font-size:0.8rem;"></i>
+            <span>${escapeHtml(text)}</span>
+        `;
+        feed.prepend(item);
+
+        // Keep max 15 items
+        while (feed.children.length > 15) {
+            feed.removeChild(feed.lastChild);
+        }
+    }
+
+    // ──── Dispatch Form Submit ────
+    document.getElementById('dispatchForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const evType = document.getElementById('evType').value;
+        const area = document.getElementById('dispatchArea').value;
+        const loc = LOCATIONS[area] || LOCATIONS.koramangala;
+        const preferredHospitalId = dispatchHospitalSelect && dispatchHospitalSelect.value
+            ? parseInt(dispatchHospitalSelect.value, 10)
+            : null;
+        const decisionMode = (dispatchDecisionSelect && dispatchDecisionSelect.value) || 'ai_balanced';
+        const specialtyVal = dispatchSpecialtySelect ? dispatchSpecialtySelect.value : '';
+        const requiredResources = (specialtyVal && specialtyVal !== 'general') ? [specialtyVal] : (specialtyVal === 'general' ? [] : null);
+        const notesInput = document.getElementById('dispatchNotes');
+        const notes = notesInput ? notesInput.value.trim() : '';
+
+        let originLat = loc.center[0] + (Math.random() - 0.5) * 0.005;
+        let originLng = loc.center[1] + (Math.random() - 0.5) * 0.005;
+        if (originLandmarkSelect && originLandmarkSelect.value) {
+            const parts = originLandmarkSelect.value.split(',').map(Number);
+            if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
+                originLat = parts[0];
+                originLng = parts[1];
+            }
+        }
+
+        const btn = document.getElementById('dispatchBtn');
+        const msg = document.getElementById('dispatchMsg');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Dispatching...';
+
+        let resolvedEmergencyType = 'other';
+        if (evType === 'ambulance') {
+            if (specialtyVal === 'icu') resolvedEmergencyType = 'cardiac';
+            else if (specialtyVal === 'trauma') resolvedEmergencyType = 'trauma';
+            else if (specialtyVal === 'burn') resolvedEmergencyType = 'fire';
+            else if (specialtyVal === 'general') resolvedEmergencyType = 'other';
+            else resolvedEmergencyType = (selectedSeverity === 'critical' ? 'cardiac' : 'trauma');
+        } else if (evType === 'fire_engine') {
+            resolvedEmergencyType = 'fire';
+        }
+
+        try {
+            let created = null;
+            if (evType === 'ambulance') {
+                const payload = {
+                    origin_lat: originLat,
+                    origin_lng: originLng,
+                    area_id: area,
+                    emergency_type: resolvedEmergencyType,
+                    priority: selectedSeverity,
+                    decision_mode: decisionMode,
+                    description: notes || `Dispatched ${evType} in ${area}`,
+                };
+                if (preferredHospitalId) payload.preferred_hospital_id = preferredHospitalId;
+                if (requiredResources !== null) payload.required_resources = requiredResources;
+
+                const res = await fetch('/api/emergency/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCsrfToken(),
+                    },
+                    body: JSON.stringify(payload),
+                });
+                if (!res.ok) {
+                    const errBody = await res.json().catch(() => ({}));
+                    throw new Error(errBody.error || errBody.detail || `Dispatch failed (${res.status})`);
+                }
+                created = await res.json();
+            }
+
+            let precomputed = null;
+            if (created && created.assigned_hospital_detail && created.active_route && Array.isArray(created.active_route.path)) {
+                precomputed = {
+                    emergency_id: created.id,
+                    vehicle_id: created.vehicle_id,
+                    selected_hospital: created.assigned_hospital_detail,
+                    path: created.active_route.path,
+                    distance_m: created.active_route.distance_m,
+                    estimated_time_s: created.active_route.estimated_time_s,
+                    rl_score: created.active_route.rl_score,
+                    analysis: created.active_route.analysis,
+                    decision_mode: preferredHospitalId ? 'manual' : decisionMode,
+                    selection_mode: preferredHospitalId ? 'manual' : 'auto',
+                    ai_provider: preferredHospitalId ? 'user-specified-hospital' : 'genai-clinical-advisor',
+                    route_source: 'genai+pipeline',
+                };
+                renderRoutePreview(
+                    created.active_route.path,
+                    [originLat, originLng],
+                    created.assigned_hospital_detail,
+                    `${created.vehicle_id} → ${created.assigned_hospital_name} (${(created.active_route.distance_m / 1000).toFixed(2)} km)`
+                );
+            } else {
+                renderRoutePreview(null, [originLat, originLng], null, `Origin pinned in ${loc.name || area}`);
+            }
+
+            // Save to sessionStorage & BroadcastChannel for Live Map / Traffic Control simulation
+            let pending = JSON.parse(sessionStorage.getItem('evrs_pending_dispatches') || '[]');
+            pending.push({
+                type: evType,
+                area: area,
+                severity: selectedSeverity,
+                preferredHospitalId: preferredHospitalId,
+                decisionMode: decisionMode,
+                requiredResources: requiredResources,
+                originPos: [originLat, originLng],
+                precomputed: precomputed,
+                timestamp: Date.now(),
+            });
+            sessionStorage.setItem('evrs_pending_dispatches', JSON.stringify(pending));
+
+            const bc = new BroadcastChannel('evrs-sim');
+            bc.postMessage({
+                type: 'dispatch',
+                evType: evType,
+                areaId: area,
+                severity: selectedSeverity,
+                preferredHospitalId: preferredHospitalId,
+                decisionMode: decisionMode,
+                requiredResources: requiredResources,
+                originPos: [originLat, originLng],
+                precomputed: precomputed,
+            });
+            bc.close();
+
+            msg.style.display = 'block';
+            const prefix = evType === 'fire_engine' ? 'fire_' : evType === 'police_car' ? 'pol_' : 'amb_';
+            const displayId = (created && created.vehicle_id) || (prefix + Math.floor(Math.random() * 1000));
+            const hospitalLabel = (created && created.assigned_hospital_name) ? ` → ${created.assigned_hospital_name}` : '';
+
+            msg.textContent = `✓ Dispatched: ${displayId}${hospitalLabel}`;
+            msg.style.background = 'rgba(46, 213, 115, 0.15)';
+            msg.style.color = 'var(--success)';
+            msg.style.border = '1px solid rgba(46, 213, 115, 0.3)';
+
+            const isFire = evType === 'fire_engine';
+            const isPolice = evType === 'police_car';
+            const typeName = isFire ? '🔥 Fire' : isPolice ? '🚔 Police' : '🚑 Ambulance';
+            const icon = isFire ? 'fa-fire' : isPolice ? 'fa-shield-halved' : 'fa-truck-medical';
+            const color = isFire ? 'var(--fire-orange)' : isPolice ? '#448aff' : 'var(--ambulance-cyan)';
+            addFeedItem(icon, `${typeName} ${displayId} dispatched in ${area}${hospitalLabel}`, color);
+
+            if (created) {
+                await loadDispatches();
+            } else {
+                dispatchCount++;
+                document.getElementById('dispatch-count').textContent = `${dispatchCount} active`;
+                const tbody = document.getElementById('dispatchTableBody');
+                if (tbody.innerHTML.includes('No active dispatches') || tbody.innerHTML.includes('No dispatches found')) tbody.innerHTML = '';
+                const typeClass = isFire ? 'fire' : isPolice ? 'police' : 'ambulance';
+                tbody.innerHTML = `<tr style="animation: fade-in-up 0.3s ease-out;">
+                    <td style="font-weight:600; font-size:0.78rem;">${escapeHtml(displayId)}</td>
+                    <td><span class="ev-type-badge ${typeClass}"><i class="fa-solid ${icon}"></i> ${typeName}</span></td>
+                    <td><span class="ev-status en-route"><span class="dot"></span> En Route</span></td>
+                    <td style="font-size:0.78rem;">${escapeHtml(area)}</td>
+                    <td><span class="alert-badge ${selectedSeverity}">${selectedSeverity}</span></td>
+                    <td><span class="text-muted" style="font-size:0.7rem;">Live Sim</span></td>
+                </tr>` + tbody.innerHTML;
+            }
+
+            setTimeout(() => msg.style.display = 'none', 4500);
+        } catch (err) {
+            console.error('Dispatch error:', err);
+            msg.style.display = 'block';
+            msg.textContent = `⚠ ${err.message || 'Unable to dispatch vehicle'}`;
+            msg.style.background = 'rgba(255, 23, 68, 0.15)';
+            msg.style.color = 'var(--severity-critical)';
+            msg.style.border = '1px solid rgba(255, 23, 68, 0.35)';
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Dispatch Now';
+        }
+    });
+
+    // ──── Preset Buttons ────
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const evType = btn.dataset.type;
+            const area = btn.dataset.area;
+            const severity = btn.dataset.severity;
+
+            document.getElementById('evType').value = evType;
+            document.getElementById('dispatchArea').value = area;
+            if (dispatchHospitalSelect) {
+                dispatchHospitalSelect.value = '';
+                syncDispatchDecisionState();
+            }
+            loadDispatchFormHospitals(area);
+            loadOriginLandmarks(area);
+
+            // Update severity
+            severityBtns.forEach(b => b.classList.remove('active'));
+            document.querySelector(`.severity-btn[data-severity="${severity}"]`).classList.add('active');
+            selectedSeverity = severity;
+
+            // Update mini map
+            const loc = LOCATIONS[area];
+            if (loc) miniMap.flyTo(loc.center, loc.zoom, { duration: 1 });
+
+            // Auto submit
+            document.getElementById('dispatchForm').dispatchEvent(new Event('submit'));
+        });
+    });
+
+    // Listen for cross-tab arrival/dispatch updates & hospital updates
+    try {
+        const dispatchBC = new BroadcastChannel('evrs-sim');
+        dispatchBC.onmessage = (ev) => {
+            if (!ev.data) return;
+            if (ev.data.type === 'ev_arrived') {
+                addFeedItem('fa-circle-check', `${ev.data.id} arrived at ${ev.data.destination}`, 'var(--success)');
+                loadDispatchFormHospitals(areaSelect.value);
+                loadDispatches();
+            } else if (ev.data.type === 'dispatch') {
+                setTimeout(loadDispatches, 400);
+            } else if (ev.data.type === 'hospital_updated') {
+                loadDispatchFormHospitals(areaSelect.value);
+            }
+        };
+    } catch (e) {}
+
+    // Fix Leaflet map rendering inside hidden containers and load DB dispatches
+    setTimeout(() => miniMap.invalidateSize(), 300);
+    loadDispatches();
+    setInterval(loadDispatches, 3000);
+});
+</script>
+{% endblock %}

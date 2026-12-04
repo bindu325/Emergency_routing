@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Live Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card" id="stat-emergencies">
+        <div class="stat-icon">🆘</div>
+        <div class="stat-info">
+            <span class="stat-value">{{ stats.total_emergencies }}</span>
+            <span class="stat-label">Total Emergencies</span>
+        </div>
+    </div>
+    <div class="stat-card active-card" id="stat-active">
+        <div class="stat-icon">🚑</div>
+        <div class="stat-info">
+            <span class="stat-value">{{ stats.active_emergencies }}</span>
+            <span class="stat-label">Active Now</span>
+        </div>
+    </div>
+    <div class="stat-card" id="stat-hospitals">
+        <div class="stat-icon">🏥</div>
+        <div class="stat-info">
+            <span class="stat-value">{{ stats.available_hospitals }}</span>
+            <span class="stat-label">Available Hospitals</span>
+        </div>
+    </div>
+    <div class="stat-card" id="stat-corridors">
+        <div class="stat-icon">🟢</div>
+        <div class="stat-info">
+            <span class="stat-value">{{ stats.active_corridors }}</span>
+            <span class="stat-label">Green Corridors</span>
+        </div>
+    </div>
+</div>
+
+<!-- Map and Info Panel -->
+<div class="dashboard-grid">
+    <!-- Live Map -->
+    <div class="card map-card">
+        <div class="card-header">
+            <h2>Live Map</h2>
+            <div class="card-actions">
+                <button class="btn btn-sm" id="btn-center-map" title="Center map">📍</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div id="live-map" style="height: 500px; border-radius: 8px;"></div>
+        </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="info-panel">
+        <!-- Active Route Info -->
+        <div class="card" id="route-info-card">
+            <div class="card-header">
+                <h3>Active Route</h3>
+            </div>
+            <div class="card-body" id="route-info">
+                <p class="text-muted">No active emergency. Dispatch one to see routing in action.</p>
+            </div>
+        </div>
+
+        <!-- GenAI Insights -->
+        <div class="card" id="genai-card">
+            <div class="card-header">
+                <h3>🤖 AI Insights</h3>
+            </div>
+            <div class="card-body" id="genai-insights">
+                <p class="text-muted">GenAI analysis will appear here during active simulation.</p>
+            </div>
+        </div>
+
+        <!-- Recent Events -->
+        <div class="card" id="events-card">
+            <div class="card-header">
+                <h3>Recent Events</h3>
+            </div>
+            <div class="card-body" id="recent-events">
+                <ul class="event-list">
+                    {% for emergency in recent_emergencies %}
+                    <li class="event-item">
+                        <span class="event-badge {{ emergency.priority }}">{{ emergency.get_priority_display }}</span>
+                        <span class="event-text">{{ emergency.get_emergency_type_display }}</span>
+                        <span class="event-status">{{ emergency.get_status_display }}</span>
+                    </li>
+                    {% empty %}
+                    <li class="event-item text-muted">No emergencies recorded yet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/map.js' %}"></script>
+{% endblock %}

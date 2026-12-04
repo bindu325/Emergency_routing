@@ -1,0 +1,111 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Intelligent Emergency Vehicle Routing and Coordination System — Real-time emergency vehicle routing dashboard">
+    <title>{% block title %}Dashboard{% endblock %} | 🚑 EVRS</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Leaflet.js for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- HTMX for dynamic partial updates -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+
+    <!-- Dashboard CSS -->
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span class="logo-icon">🚑</span>
+                <span class="logo-text">EVRS</span>
+            </div>
+            <span class="logo-subtitle">Emergency Vehicle Routing</span>
+        </div>
+
+        <ul class="nav-links">
+            <li>
+                <a href="{% url 'dashboard:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'index' %}active{% endif %}" id="nav-dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'dashboard:emergency' %}" class="nav-link {% if request.resolver_match.url_name == 'emergency' %}active{% endif %}" id="nav-emergency">
+                    <span class="nav-icon">🆘</span>
+                    <span class="nav-text">Dispatch Emergency</span>
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'dashboard:hospitals' %}" class="nav-link {% if request.resolver_match.url_name == 'hospitals' %}active{% endif %}" id="nav-hospitals">
+                    <span class="nav-icon">🏥</span>
+                    <span class="nav-text">Hospitals</span>
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'dashboard:simulation' %}" class="nav-link {% if request.resolver_match.url_name == 'simulation' %}active{% endif %}" id="nav-simulation">
+                    <span class="nav-icon">🎮</span>
+                    <span class="nav-text">Simulation</span>
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'dashboard:analytics' %}" class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}" id="nav-analytics">
+                    <span class="nav-icon">📈</span>
+                    <span class="nav-text">Analytics</span>
+                </a>
+            </li>
+            <li>
+                <a href="/admin/" class="nav-link" id="nav-admin" target="_blank">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">Admin Panel</span>
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <div class="connection-status" id="ws-status">
+                <span class="status-dot disconnected"></span>
+                <span class="status-text">Disconnected</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="page-title">
+                <h1 id="page-heading">{% block page_title %}Dashboard{% endblock %}</h1>
+            </div>
+            <div class="top-bar-actions">
+                <div class="live-indicator" id="live-indicator" style="display: none;">
+                    <span class="pulse-dot"></span>
+                    <span>LIVE</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="content-area">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <!-- WebSocket Connection Script -->
+    <script src="{% static 'js/websocket.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

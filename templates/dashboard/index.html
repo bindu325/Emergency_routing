@@ -1,0 +1,292 @@
+{% extends 'base.html' %}
+{% block nav_active_map %}active{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+    <!-- Left Side Panel: Metrics & Controls -->
+    <div class="side-panel">
+
+        <!-- Emergency Stats Row -->
+        <div class="glass-card" style="padding: 1rem;">
+            <div class="stats-row">
+                <div class="stat-item">
+                    <span class="stat-value text-accent" id="stat-active-evs">0</span>
+                    <span class="stat-label">Active EVs</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value text-corridor" id="stat-signals-overridden">0</span>
+                    <span class="stat-label">Signals Override</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value text-cyan" id="stat-corridors">0</span>
+                    <span class="stat-label">Corridors</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value text-muted" id="stat-total-signals">0</span>
+                    <span class="stat-label">Total Signals</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Emergencies -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-truck-medical text-accent"></i> Active Emergencies</h3>
+                <span class="metric-value" id="active-emergencies" style="font-size: 1.8rem; margin: 0;">0</span>
+            </div>
+            <div class="metric-label">Emergency vehicles on route</div>
+        </div>
+
+        <!-- Traffic Flow -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-gauge-high" style="color: var(--warning)"></i> Traffic Flow</h3>
+            </div>
+            <div class="metric-value" id="avg-speed">0.0 <span style="font-size: 1rem; color: var(--text-muted)">m/s</span></div>
+            <div class="metric-label">Average Network Speed</div>
+        </div>
+
+        <!-- System Output Parameters -->
+        <div class="glass-card" style="padding: 1rem;">
+            <div class="card-header" style="margin-bottom:0.65rem;">
+                <h3><i class="fa-solid fa-chart-line text-cyan"></i> Final Output KPIs</h3>
+                <a href="/outcomes" style="font-size:0.74rem; color:var(--ambulance-cyan); text-decoration:none;">Outcomes <i class="fa-solid fa-arrow-right" style="font-size:0.65rem;"></i></a>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+                <div class="stat-item" style="padding:0.55rem;">
+                    <span class="stat-value text-cyan" style="font-size:1.05rem;" id="kpi-out-tt">0%</span>
+                    <span class="stat-label" style="font-size:0.63rem;">Travel Time Saved</span>
+                </div>
+                <div class="stat-item" style="padding:0.55rem;">
+                    <span class="stat-value text-corridor" style="font-size:1.05rem;" id="kpi-out-energy">0%</span>
+                    <span class="stat-label" style="font-size:0.63rem;">Energy Efficiency</span>
+                </div>
+                <div class="stat-item" style="padding:0.55rem;">
+                    <span class="stat-value text-warning" style="font-size:1.05rem;" id="kpi-out-cong">0%</span>
+                    <span class="stat-label" style="font-size:0.63rem;">Congestion Drop</span>
+                </div>
+                <div class="stat-item" style="padding:0.55rem;">
+                    <span class="stat-value" style="font-size:1.05rem; color:var(--success);" id="kpi-out-flow">0 km/h</span>
+                    <span class="stat-label" style="font-size:0.63rem;">Corridor Flow</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Emergency Alerts -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-bell" style="color: var(--severity-critical)"></i> Emergency Alerts</h3>
+            </div>
+            <div id="emergency-alerts" class="tc-panel" style="font-size: 0.9rem; line-height: 1.5;">
+                <div style="text-align:center; padding:0.75rem; color:var(--text-muted); font-size:0.85rem;">
+                    <i class="fa-solid fa-check-circle" style="color:var(--success); margin-right:4px;"></i> All clear — no active emergencies
+                </div>
+            </div>
+        </div>
+
+        <!-- Traffic Control Room -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-road" style="color: var(--corridor-green)"></i> Traffic Control Room</h3>
+                <a href="/traffic-control" style="font-size:0.75rem; color:var(--ambulance-cyan); text-decoration:none;">View Full <i class="fa-solid fa-arrow-right" style="font-size:0.65rem;"></i></a>
+            </div>
+            <div id="traffic-control-routes" class="tc-panel" style="font-size: 0.9rem; line-height: 1.5;">
+                <div style="text-align:center; padding:1rem; color:var(--text-muted);">
+                    <i class="fa-solid fa-shield-halved" style="font-size:1.5rem; opacity:0.3; display:block; margin-bottom:0.5rem;"></i>
+                    No active emergencies. Traffic is flowing normally.
+                </div>
+            </div>
+        </div>
+
+        <!-- GenAI Analysis -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-robot text-accent"></i> GenAI Analysis</h3>
+                <div style="display:flex; align-items:center; gap:0.4rem;">
+                    <span id="genai-provider-badge" class="hm-tag icu" style="font-size:0.65rem;">Ready</span>
+                    <button type="button" id="btn-inspect-pipeline" class="hm-btn-sm" style="padding:0.2rem 0.5rem; font-size:0.66rem;" title="Inspect 6-layer EVRS AI & Feedback pipeline telemetry">
+                        <i class="fa-solid fa-diagram-project text-cyan"></i> Pipeline
+                    </button>
+                </div>
+            </div>
+            <div id="genai-summary" class="text-muted" style="font-size: 0.84rem; line-height: 1.5;">
+                GenAI Advisor connected to live hospital bed inventory. Dispatch an ambulance to select optimal hospital and generate its route path.
+            </div>
+        </div>
+
+        <!-- Simulation Control -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-sliders"></i> Simulation Control</h3>
+            </div>
+            <div style="display: flex; gap: 0.75rem; margin-top: 0.75rem;">
+                <button class="btn-primary" id="btn-start" style="flex: 1; justify-content: center;">
+                    <i class="fa-solid fa-play"></i> Start
+                </button>
+                <button class="btn-secondary" id="btn-stop" style="flex: 1; justify-content: center;">
+                    <i class="fa-solid fa-stop"></i> Stop
+                </button>
+            </div>
+            
+            <h4 style="margin-top: 1.25rem; margin-bottom: 0.5rem; font-size: 0.85rem; color: var(--text-muted);"><i class="fa-solid fa-bolt"></i> Dispatch &amp; Hospital Decision</h4>
+            <div style="display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 0.65rem;">
+                <div>
+                    <label for="dispatch-hospital-select" style="display:block; font-size:0.7rem; color:var(--text-muted); margin-bottom:0.2rem;">Destination Hospital</label>
+                    <select id="dispatch-hospital-select" class="form-control-dark" style="padding:0.42rem 0.6rem; font-size:0.78rem;">
+                        <option value="">🤖 Auto — AI Decision</option>
+                    </select>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.45rem;">
+                    <div>
+                        <label for="dispatch-decision-mode" style="display:block; font-size:0.7rem; color:var(--text-muted); margin-bottom:0.2rem;">Decision Criteria</label>
+                        <select id="dispatch-decision-mode" class="form-control-dark" style="padding:0.4rem 0.5rem; font-size:0.76rem;">
+                            <option value="ai_balanced" selected>AI Balanced</option>
+                            <option value="nearest">Nearest Route</option>
+                            <option value="max_beds">Max Beds</option>
+                            <option value="specialty_icu">ICU / Critical</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="dispatch-specialty" style="display:block; font-size:0.7rem; color:var(--text-muted); margin-bottom:0.2rem;">Care Required</label>
+                        <select id="dispatch-specialty" class="form-control-dark" style="padding:0.4rem 0.5rem; font-size:0.76rem;">
+                            <option value="">General</option>
+                            <option value="icu">Cardiac / ICU</option>
+                            <option value="trauma">Trauma Center</option>
+                            <option value="burn">Burn Unit</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label for="dispatch-severity" style="display:block; font-size:0.7rem; color:var(--text-muted); margin-bottom:0.2rem;">Priority Severity</label>
+                    <select id="dispatch-severity" class="form-control-dark" style="padding:0.4rem 0.5rem; font-size:0.76rem;">
+                        <option value="critical">Critical Emergency</option>
+                        <option value="high" selected>High Priority</option>
+                        <option value="medium">Medium Priority</option>
+                        <option value="low">Low Priority</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button class="btn-primary" data-dispatch="true" data-type="fire_engine" style="background: rgba(255, 109, 0, 0.15); color: var(--fire-orange); border: 1px solid rgba(255, 109, 0, 0.3); font-size: 0.8rem; padding: 0.5rem; flex: 1;">
+                    <i class="fa-solid fa-fire"></i> Fire
+                </button>
+                <button class="btn-primary" data-dispatch="true" data-type="ambulance" style="background: rgba(0, 229, 255, 0.15); color: var(--ambulance-cyan); border: 1px solid rgba(0, 229, 255, 0.3); font-size: 0.8rem; padding: 0.5rem; flex: 1;">
+                    <i class="fa-solid fa-truck-medical"></i> Ambulance
+                </button>
+                <button class="btn-primary" data-dispatch="true" data-type="police_car" style="background: rgba(68, 138, 255, 0.15); color: #448aff; border: 1px solid rgba(68, 138, 255, 0.3); font-size: 0.8rem; padding: 0.5rem; flex: 1;">
+                    <i class="fa-solid fa-shield-halved"></i> Police
+                </button>
+            </div>
+
+            <h4 style="margin-top: 0.9rem; margin-bottom: 0.45rem; font-size: 0.75rem; color: var(--text-muted); text-transform:uppercase; letter-spacing:0.4px;"><i class="fa-solid fa-flask"></i> Stress Test &amp; Dynamic Reroute</h4>
+            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+                <button type="button" class="hm-btn-sm" id="btn-inject-hazard" style="flex:1; background:rgba(255, 165, 2, 0.14); color:var(--warning); border-color:rgba(255,165,2,0.35);">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Hazard Reroute
+                </button>
+                <button type="button" class="hm-btn-sm" id="btn-mass-wave" style="flex:1; background:rgba(118, 255, 3, 0.12); color:var(--corridor-green); border-color:rgba(118,255,3,0.3);">
+                    <i class="fa-solid fa-layer-group"></i> 4-Unit Wave
+                </button>
+                <button type="button" class="hm-btn-sm" id="btn-clear-sim" title="Clear active demo routes & hazards">
+                    <i class="fa-solid fa-broom"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Side: Live Map -->
+    <div class="map-wrapper glass-card" style="padding: 0;">
+        <div id="map"></div>
+
+        <!-- Map Overlay: Simulation Time + Location Selector -->
+        <div class="map-overlay map-overlay-top-right" style="display:flex; align-items:center; gap:1rem;">
+            <div>
+                Sim Time: <span id="sim-time" class="text-accent" style="font-weight:700;">0</span>s
+            </div>
+            <div class="location-selector">
+                <select id="location-select">
+                    <option value="koramangala">📍 Koramangala</option>
+                    <option value="indiranagar">📍 Indiranagar</option>
+                    <option value="mg_road">📍 MG Road</option>
+                    <option value="whitefield">📍 Whitefield</option>
+                    <option value="jayanagar">📍 Jayanagar</option>
+                    <option value="electronic_city">📍 Electronic City</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Map Legend -->
+        <div class="map-legend">
+            <div class="legend-title">Legend</div>
+            <div class="legend-item">
+                <div class="legend-line" style="background: #00e5ff; box-shadow: 0 0 6px rgba(0,229,255,0.5);"></div>
+                <span>Ambulance Route</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-line" style="background: #ff6d00; box-shadow: 0 0 6px rgba(255,109,0,0.5);"></div>
+                <span>Fire Engine Route</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-line" style="background: #448aff; box-shadow: 0 0 6px rgba(68,138,255,0.5);"></div>
+                <span>Police Car Route</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #00e5ff; box-shadow: 0 0 6px rgba(0,229,255,0.5);"></div>
+                <span>Ambulance</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #ff6d00; box-shadow: 0 0 6px rgba(255,109,0,0.5);"></div>
+                <span>Fire Engine</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #448aff; box-shadow: 0 0 6px rgba(68,138,255,0.5);"></div>
+                <span>Police Car</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #76ff03; box-shadow: 0 0 6px rgba(118,255,3,0.5);"></div>
+                <span>Green Corridor Signal</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #78909c;"></div>
+                <span>Regular Traffic</span>
+            </div>
+            <div style="border-top:1px solid rgba(255,255,255,0.1); margin:4px 0; padding-top:4px;">
+                <div class="legend-title" style="margin-bottom:4px;">Stations</div>
+            </div>
+            <div class="legend-item">
+                <div style="width:14px;height:14px;border-radius:3px;background:#ff1744;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;color:white;">H</div>
+                <span>Hospital</span>
+            </div>
+            <div class="legend-item">
+                <div style="width:14px;height:14px;border-radius:3px;background:#ff6d00;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;color:white;">F</div>
+                <span>Fire Station</span>
+            </div>
+            <div class="legend-item">
+                <div style="width:14px;height:14px;border-radius:3px;background:#448aff;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;color:white;">P</div>
+                <span>Police Station</span>
+            </div>
+        </div>
+
+        <!-- Floating Live Mission Telemetry HUD -->
+        <div id="live-mission-hud" class="live-mission-hud" style="display:none;"></div>
+    </div>
+</div>
+
+<!-- 6-Layer System Architecture Telemetry Modal -->
+<div class="hm-modal-backdrop" id="pipeline-modal">
+    <div class="hm-modal" style="max-width:740px;">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-diagram-project text-cyan"></i> 6-Layer EVRS Architecture Telemetry</h3>
+            <button type="button" class="hm-btn-sm" id="close-pipeline-modal"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="pipeline-modal-body" style="display:flex; flex-direction:column; gap:0.85rem; font-size:0.82rem;">
+            <div class="text-muted" style="text-align:center; padding:1.5rem;">Loading live pipeline telemetry...</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% load static %}
+<script src="{% static 'js/simulation.js' %}"></script>
+{% endblock %}
